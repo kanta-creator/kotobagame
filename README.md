@@ -37,15 +37,7 @@
   - 部屋を作った側（ホスト）の状態が正です。ホストは毎回、相手から見た状態をまるごと送ります。
     相手のお題は対戦中は送らず、ヒント（文字数など）だけを送ります。
 
-## 公開方法（GitHub Pages）
 
-1. このフォルダの中身（`index.html` `words.js` `questions.js` `match.js` `manifest.webmanifest`
-   `icon-*.png` `apple-touch-icon.png`）をリポジトリに置きます。`tools/` は不要です。
-2. リポジトリの Settings → Pages で、Branch を `main`／フォルダを `/ (root)` にして保存します。
-3. 数分後に `https://<ユーザー名>.github.io/<リポジトリ名>/` で遊べます。
-   ホーム画面に追加するとアプリのように起動します。
-
-ローカルで試すときは `python3 -m http.server` などで配信して `http://localhost:8000/` を開きます。
 
 ## 開発者向け
 
