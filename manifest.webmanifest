@@ -1,0 +1,17 @@
+{
+  "name": "ふういんのことば ― 2人で遊ぶ言葉当てバトル",
+  "short_name": "ふういん",
+  "description": "質問とはい・いいえだけで、相手が封印した言葉を当てる2人用のドット絵バトル。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16161D",
+  "theme_color": "#16161D",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
