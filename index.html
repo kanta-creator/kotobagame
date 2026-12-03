@@ -140,7 +140,7 @@ canvas.mosaic{position:absolute;inset:0;width:100%;height:100%;z-index:2}
 .pip.on{background:var(--mint)}
 .pip .mk{position:absolute;right:0;top:10px;font-size:12px;color:var(--dim);white-space:nowrap;line-height:1.2}
 .pip.on .mk{color:var(--mint)}
-.gauge .rule{font-size:12px;color:var(--dim);margin-top:24px;line-height:1.3;text-align:right}
+.gauge .rule{font-size:12px;color:var(--dim);line-height:1.3}
 .help{width:32px;height:32px;border:0;background:var(--bg);color:var(--amber);margin:3px;flex:none;position:relative;
   box-shadow:0 -2px 0 0 var(--amber),0 2px 0 0 var(--amber),-2px 0 0 0 var(--amber),2px 0 0 0 var(--amber)}
 .help::after{content:"";position:absolute;inset:-7px}
@@ -233,7 +233,40 @@ canvas.mosaic{position:absolute;inset:0;width:100%;height:100%;z-index:2}
 .toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;max-width:88vw;background:var(--bg);color:var(--white);padding:8px 14px;font-size:15px;
   box-shadow:0 -3px 0 0 var(--amber),0 3px 0 0 var(--amber),-3px 0 0 0 var(--amber),3px 0 0 0 var(--amber)}
 .toast[hidden]{display:none}
+/* v5 */
+.cmd .grid.four{grid-template-columns:1fr 1fr}
+.ansbtn.unknown{color:var(--dim)}
+.giveup{grid-column:1/-1;justify-self:end;border:0;background:none;color:var(--dim);font-size:13px;min-height:44px;min-width:88px;margin-top:6px;padding:4px 8px;text-decoration:underline;text-underline-offset:3px}
+.qlist,.wordlist{display:flex;flex-direction:column;gap:6px;max-height:228px;overflow-y:auto;padding:4px 6px 4px 4px;margin:0 -4px}
+.wordlist{flex-direction:row;flex-wrap:wrap;max-height:180px;margin:8px -4px 0}
+.wl{border:0;background:var(--bg);color:var(--white);text-align:left;min-height:44px;padding:6px 10px;font-size:15px;margin:2px;
+  box-shadow:0 -2px 0 0 #44445a,0 2px 0 0 #44445a,-2px 0 0 0 #44445a,2px 0 0 0 #44445a}
+.wl:hover,.wl:focus-visible{outline:none;box-shadow:0 -2px 0 0 var(--amber),0 2px 0 0 var(--amber),-2px 0 0 0 var(--amber),2px 0 0 0 var(--amber)}
+.foepick{display:flex;align-items:center;gap:12px;margin:4px 3px 14px;color:var(--amber)}
+.foepick canvas{width:48px;height:48px}
+.hpsel.wrap{flex-wrap:wrap;gap:6px}
+.hpsel.wrap button{flex:0 0 auto;padding:0 12px;min-height:44px}
+.tabs button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fighter.puzzled canvas{animation:tilt .8s steps(4) both}
+.fighter.opp.puzzled canvas{animation:tiltR .8s steps(4) both}
+@keyframes tilt{0%,100%{transform:none}30%,70%{transform:rotate(-12deg)}}
+@keyframes tiltR{0%,100%{transform:scaleX(-1)}30%,70%{transform:scaleX(-1) rotate(-12deg)}}
+.seal.glint{animation:glint .8s steps(4) both}
+@keyframes glint{0%,50%{box-shadow:0 -4px 0 0 var(--amber),0 4px 0 0 var(--amber),-4px 0 0 0 var(--amber),4px 0 0 0 var(--amber),inset 0 0 0 4px var(--panel),inset 0 0 0 6px var(--line)}}
+.item .a.unknown{color:var(--dim);box-shadow:inset 0 0 0 2px #44445a;min-width:2em;text-align:center}
+.item.h .no{color:var(--amber)} .item.h .q{color:var(--amber)}
+.item .a.hint{color:var(--amber)}
+.slot.open{color:var(--amber)}
+.gwrap{flex:1;min-width:0}
+.gauge .rule{display:block;margin-top:24px;text-align:left}
 @media (min-width:560px){ .dock{margin:0 0 -18px} }
+@media (min-width:900px){
+  .app:has(main.battle){max-width:980px}
+  main.battle{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"seal log" "field log" "mine log" "dock log";column-gap:24px;align-items:start}
+  main.battle .seal{grid-area:seal} main.battle .field2{grid-area:field} main.battle .mine{grid-area:mine}
+  main.battle .log{grid-area:log;position:sticky;top:12px;max-height:calc(100dvh - 96px);overflow-y:auto}
+  main.battle .dock{grid-area:dock;position:static;margin:0}
+}
 @media (max-height:700px){ .sealbox{height:80px} .field2{margin:8px 0 2px;min-height:104px} .msgwin{min-height:66px} }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;animation-delay:0s !important;transition-duration:.01ms !important}
@@ -261,9 +294,11 @@ canvas.mosaic{position:absolute;inset:0;width:100%;height:100%;z-index:2}
 <script src="words.js"></script>
 <script src="questions.js"></script>
 <script src="match.js"></script>
+<script src="solo_data.js"></script>
 <script>
 "use strict";
 (function(){
+
 /* ============================================================
    基本ユーティリティ
    ============================================================ */
@@ -318,7 +353,7 @@ const WORD_LIST = (() => {
   try {
     const W = window.WORDS;
     if (Array.isArray(W)){
-      const ok = W.filter(x => x && typeof x.w === 'string' && x.w.trim()).map(x => ({w:clean(x.w,20), kana:clean(x.kana||'',30), cat:clean(x.cat||'',10)}));
+      const ok = W.filter(x => x && typeof x.w === 'string' && x.w.trim()).map(x => ({w:clean(x.w,20), kana:clean(x.kana||'',30), cat:clean(x.cat||'',10), lv: [1,2,3].includes(x.lv) ? x.lv : 1}));
       if (ok.length >= 10) return ok;
     }
   } catch(e){}
@@ -365,16 +400,34 @@ function pickWord(avoid){
 /* ============================================================
    ゲームの状態（ホストが正）
    ============================================================ */
-const ANS = {yes:'はい', no:'いいえ', maybe:'微妙'};
-const PTS = {yes:2, no:1, maybe:1};
+const ANS = {yes:'はい', no:'いいえ', maybe:'微妙', unknown:'わからない'};
+const PTS = {yes:2, no:1, maybe:1, unknown:0};   // わからない は手がかりにならない
+const SOLO_MAP = {y:'yes', n:'no', m:'maybe'};
+const qText = q => clean(typeof q === 'string' ? q : (q && typeof q.q === 'string' ? q.q : ''), 60);
 const STAGES = [{at:2, label:'文字数'}, {at:4, label:'種類'}, {at:7, label:'1文字目'}];
 const MAXPTS = 7;
-const HP_CHOICES = [0, 3, 5];   // 0 = HP なし（無限）
+const HP_CHOICES = [0, 3, 5];          // 0 = HP なし（無限）
+const RESCUE_CHOICES = [0, 10, 15, 20]; // 救済ヒントを始める手数。0 = なし
+const RESCUE_EVERY = 6;
 const mkPlayer = (name, hp) => ({name, secret:null, penalty:false, hp});
-function newState(names, starter, hpMax){
+const mkRescue = () => ({len:false, cat:false, chars:0, level:0});
+function newState(names, starter, hpMax, rescueAt){
   hpMax = HP_CHOICES.includes(hpMax) ? hpMax : 3;
-  return {v:2, phase:'setup', hpMax, players:[mkPlayer(names[0], hpMax), mkPlayer(names[1], hpMax)], starter:starter||0, turn:starter||0, turnNo:1,
+  rescueAt = RESCUE_CHOICES.includes(rescueAt) ? rescueAt : 15;
+  return {v:3, phase:'setup', hpMax, rescueAt, rescue:[mkRescue(), mkRescue()], lastRescue:0,
+          players:[mkPlayer(names[0], hpMax), mkPlayer(names[1], hpMax)], starter:starter||0, turn:starter||0, turnNo:1,
           step:'ask', pending:null, penalized:false, cards:[], winner:null, overBy:null, seq:0, fx:null};
+}
+/* 1人用：プレイヤー(0) 対 コンピュータ(1)。どちらのお題も SOLO_A にある語。
+   solo.answers[i] は「i のお題についての答えの列」（SOLO_Q と同じ順の y/n/m）。reducer だけが使い、viewFor で消す */
+function newSoloState(name, playerWord, cpuWord, level, hpMax, rescueAt, cat){
+  const s = newState([name, (CPU_LEVELS[level] || CPU_LEVELS.normal).name], 0, hpMax, rescueAt);
+  const A = window.SOLO_A;
+  s.solo = {level, cat: cat || '', answers:[A[playerWord.w], A[cpuWord.w]]};
+  s.players[0].secret = {w:playerWord.w, kana:playerWord.kana, cat:playerWord.cat};
+  s.players[1].secret = {w:cpuWord.w, kana:cpuWord.kana, cat:cpuWord.cat};
+  s.phase = 'play'; s.fx = {id: ++s.seq, kind:'start', by:0};
+  return s;
 }
 function cleanSecret(x){
   if (!x || typeof x !== 'object') return null;
@@ -393,10 +446,23 @@ function reduce(s0, p, a){
   const theirStep = st => s.phase === 'play' && s.turn === o && s.step === st;
   const endTurn = () => {
     s.turn = 1 - s.turn; s.turnNo++; s.pending = null;
+    rescueTick();
     const np = s.players[s.turn];
     if (np.penalty){ np.penalty = false; s.penalized = true; s.step = 'guess'; }
     else { s.penalized = false; s.step = 'ask'; }
   };
+  /* 長引いたときの救済ヒント。手数が rescueAt に達したら、その後は RESCUE_EVERY 手ごと */
+  function rescueTick(){
+    if (!(s.rescueAt > 0) || s.phase !== 'play') return;
+    if (s.turnNo < s.rescueAt || (s.turnNo - s.rescueAt) % RESCUE_EVERY !== 0) return;
+    if (!s.rescue) s.rescue = [mkRescue(), mkRescue()];
+    let any = false;
+    for (const i of [0, 1]){
+      const text = grantRescue(s, i);
+      if (text){ s.cards.push({by:i, type:'h', text}); any = true; }
+    }
+    if (any) s.lastRescue = s.turnNo;
+  }
   const solve = (g, text) => { s.cards.push({by:g, type:'g', text, ok:true}); s.phase='over'; s.winner=g; s.overBy='solve'; s.pending=null; fx('solved', g); };
   const miss = (g, text) => {
     s.cards.push({by:g, type:'g', text, ok:false});
@@ -426,6 +492,19 @@ function reduce(s0, p, a){
       s.pending = {kind:'q', text}; s.step = 'awaitAnswer'; fx('ask', p); break;
     }
     case 'skipAsk': if (!myStep('ask')) return null; s.step = 'guess'; break;
+    case 'askSolo': {
+      if (!s.solo || !myStep('ask')) return null;
+      const qi = a.qi, Q = window.SOLO_Q;
+      if (!Number.isInteger(qi) || !Array.isArray(Q) || qi < 0 || qi >= Q.length) return null;
+      if (s.cards.some(c => c.by === p && c.type === 'q' && c.qi === qi)) return null;   // 同じ質問は自分では2回使えない（相手が使った質問は使える）
+      const ans = SOLO_MAP[String((s.solo.answers || [])[o] || '')[qi]] || 'maybe';   // 相手のお題の表から自動で答える
+      s.cards.push({by:p, type:'q', text:qText(Q[qi]), ans, qi});
+      s.step = 'guess'; fx('answer', p); break;
+    }
+    case 'giveup': {
+      if (!(myStep('ask') || myStep('guess'))) return null;
+      s.phase = 'over'; s.winner = o; s.overBy = 'giveup'; s.pending = null; fx('giveup', p); break;
+    }
     case 'answer': {
       if (!theirStep('awaitAnswer') || !ANS[a.ans] || !s.pending) return null;
       s.cards.push({by:o, type:'q', text:s.pending.text, ans:a.ans});
@@ -436,6 +515,10 @@ function reduce(s0, p, a){
       const text = clean(a.text, 30); if (!text || !norm(text)) return null;
       const r = judgeGuess(text, s.players[o].secret);
       if (r === 'ok') solve(p, text);
+      else if (r === 'ask' && s.solo){   // 1人用は判定役がいない：かな、または一覧にある語の表記なら普通の外れ。読めない表記だけ入れ直してもらう
+        if (!isKana(norm(text)) && !soloWords().some(w => sameAnswer(text, w))) return null;
+        miss(p, text);
+      }
       else if (r === 'ask'){ s.pending = {kind:'g', text}; s.step = 'awaitJudge'; fx('judge', p); }
       else miss(p, text);
       break;
@@ -449,7 +532,7 @@ function reduce(s0, p, a){
     case 'pass': if (!myStep('guess') && !myStep('ask')) return null; endTurn(); fx('pass', p); break;
     case 'rematch': {
       if (s.phase !== 'over') return null;
-      const ns = newState([s.players[0].name, s.players[1].name], 1 - s.starter, s.hpMax || 0);
+      const ns = newState([s.players[0].name, s.players[1].name], 1 - s.starter, s.hpMax || 0, s.rescueAt || 0);
       ns.seq = s.seq; return ns;
     }
     default: return null;
@@ -460,12 +543,28 @@ function hintsFor(s, asker, owner){
   const sec = s.players[owner].secret;
   let pts = 0;
   for (const c of s.cards) if (c.by === asker && c.type === 'q') pts += PTS[c.ans] || 0;
-  if (!sec) return {pts, ready:false};
+  const r = (s.rescue && s.rescue[asker]) || mkRescue();
+  if (!sec) return {pts, ready:false, level:r.level, revealed:[]};
   const chars = [...norm(sec.kana || sec.w)];
-  return {pts, ready:true,
-    len: pts >= 2 ? chars.length : null, lenKana: !!sec.kana,
-    cat: pts >= 4 ? (sec.cat || '自作のお題') : null,
-    first: pts >= 7 ? chars[0] : null};
+  const n = Math.max(pts >= 7 ? 1 : 0, r.chars || 0);   // 頭から何文字見えるか（よみ基準）
+  const revealed = chars.slice(0, n);
+  return {pts, ready:true, level:r.level || 0,
+    len: (pts >= 2 || r.len) ? chars.length : null, lenKana: !!sec.kana,
+    cat: (pts >= 4 || r.cat) ? (sec.cat || '自作のお題') : null,
+    first: revealed[0] || null, revealed};
+}
+/* 救済ヒントを1段階あげる。返り値はログに残す文（何も開けられなければ null） */
+function grantRescue(s, i){
+  const o = 1 - i, sec = s.players[o].secret; if (!sec) return null;
+  const r = s.rescue[i], hz = hintsFor(s, i, o), chars = [...norm(sec.kana || sec.w)];
+  r.level = (r.level || 0) + 1;
+  // まだ見えていない次の段階を開く：文字数 → 種類 → 1文字目 → 2文字目 …
+  if (!hz.len){ r.len = true; return 'もじすうは ' + chars.length + 'もじ'; }
+  if (!hz.cat){ r.cat = true; return 'しゅるいは「' + (sec.cat || '自作のお題') + '」'; }
+  const vis = hz.revealed.length;
+  if (vis + 1 > chars.length - 1) return null;          // 最後の1文字は伏せたまま
+  r.chars = vis + 1;
+  return (vis + 1) + 'もじめは「' + chars[vis] + '」';
 }
 /* p から見た状態。相手のお題は対戦中はヒントだけにする */
 function viewFor(s, p){
@@ -476,9 +575,109 @@ function viewFor(s, p){
     v.players[o].secret = s.players[o].secret ? Object.assign({hidden:true}, hintsFor(s, p, o)) : null;
     v.players[o].penalty = s.players[o].penalty;
   }
+  if (v.solo) delete v.solo.answers;   // 答えの表（＝お題そのもの）は誰にも渡さない
   v.myHints = hintsFor(s, p, 1 - p);
   delete v.myHints.ready;
   return v;
+}
+
+/* ============================================================
+   1人用：コンピュータの思考
+   ここにある関数は「コンピュータから見た状態」= viewFor(state, 1) だけを受け取る。
+   viewFor は相手（プレイヤー）のお題と solo.answers を取り除くので、
+   コンピュータがプレイヤーのお題を直接参照することはできない。
+   使ってよいのは公開の表（SOLO_Q / SOLO_A / WORDS）と、自分の質問の答え・自分の外れた推理・自分のヒントだけ。
+   ============================================================ */
+const CPU_LEVELS = {
+  weak:   {label:'よわい', name:'あおい ゼリー',   sprite:2, maxLv:1},
+  normal: {label:'ふつう', name:'いわの ばんにん', sprite:3, maxLv:2},
+  strong: {label:'つよい', name:'ことのは りゅう', sprite:4, maxLv:3}
+};
+const ANS_CODE = {yes:'y', no:'n', maybe:'m'};
+function soloReady(){
+  const Q = window.SOLO_Q, A = window.SOLO_A;
+  return Array.isArray(Q) && Q.length >= 5 && A && typeof A === 'object' && soloWords().length >= 10;
+}
+let _soloWords = null;
+function soloWords(){
+  if (_soloWords) return _soloWords;
+  const Q = window.SOLO_Q, A = window.SOLO_A;
+  if (!Array.isArray(Q) || !A || typeof A !== 'object') return [];
+  _soloWords = WORD_LIST.filter(x => typeof A[x.w] === 'string' && A[x.w].length === Q.length && /^[ynm]+$/.test(A[x.w]));
+  return _soloWords;
+}
+/* まだ矛盾しない語の集合 */
+function cpuCandidates(view){
+  const me = view.you, A = window.SOLO_A;
+  let c = soloWords();
+  for (const card of view.cards){
+    if (card.by !== me) continue;
+    if (card.type === 'q' && Number.isInteger(card.qi)){
+      const want = ANS_CODE[card.ans];
+      if (want) c = c.filter(w => A[w.w][card.qi] === want);
+    } else if (card.type === 'g' && !card.ok){
+      c = c.filter(w => !sameAnswer(card.text, w));
+    }
+  }
+  const hz = view.myHints || {};
+  if (hz.len) c = c.filter(w => [...norm(w.kana || w.w)].length === hz.len);
+  if (hz.cat) c = c.filter(w => (w.cat || '自作のお題') === hz.cat);
+  if (hz.revealed && hz.revealed.length){ const pre = hz.revealed.join(''); c = c.filter(w => norm(w.kana || w.w).startsWith(pre)); }
+  return c;
+}
+/* 質問ごとの情報量（候補を y/n/m に分けたときのエントロピー） */
+function questionScores(view, cands){
+  const me = view.you, A = window.SOLO_A, Q = window.SOLO_Q;
+  const used = new Set(view.cards.filter(c => c.by === me && c.type === 'q').map(c => c.qi));
+  const out = [];
+  for (let qi = 0; qi < Q.length; qi++){
+    if (used.has(qi)) continue;
+    const n = {y:0, n:0, m:0};
+    for (const w of cands) n[A[w.w][qi]]++;
+    let e = 0; for (const k in n){ if (n[k]){ const p = n[k] / cands.length; e -= p * Math.log2(p); } }
+    out.push({qi, e});
+  }
+  return out;
+}
+function cpuChooseQuestion(view, level, rand){
+  rand = rand || Math.random;
+  const cands = cpuCandidates(view);
+  const scores = questionScores(view, cands);
+  if (!scores.length) return null;
+  if (level === 'weak') return scores[Math.floor(rand() * scores.length)].qi;
+  const useful = scores.filter(s => s.e > 0).sort((a, b) => b.e - a.e);
+  if (!useful.length) return null;                       // 聞いても絞れないなら質問しない
+  if (level === 'strong') return useful[0].qi;
+  const top = useful.slice(0, 3);
+  return top[Math.floor(rand() * top.length)].qi;
+}
+/* 推理するなら語を返す。見送るなら null */
+function cpuDecideGuess(view, level, rand){
+  rand = rand || Math.random;
+  const cands = cpuCandidates(view);
+  if (!cands.length) return null;
+  const pick = () => cands[Math.floor(rand() * cands.length)];
+  if (level === 'weak'){
+    if (cands.length === 1) return rand() >= 0.3 ? cands[0] : null;
+    // 表の答えがまったく同じ語どうしは質問で分けられない。聞くことが残っていなければ候補から当てずっぽう
+    const stuck = !questionScores(view, cands).some(s => s.e > 0);
+    return stuck && cands.length <= 3 && rand() >= 0.3 ? pick() : null;
+  }
+  if (level === 'normal') return cands.length <= 3 ? pick() : null;
+  const me = view.players[view.you];
+  const spare = !(view.hpMax > 0) || me.hp >= 2;
+  return cands.length <= 2 || (spare && cands.length <= 4) ? pick() : null;
+}
+function pickCpuWord(level, cat, avoid){
+  const lv = (CPU_LEVELS[level] || CPU_LEVELS.normal).maxLv;
+  const recent = new Set(sget('mt-solo-recent') || []);
+  let list = soloWords().filter(x => (x.lv || 1) <= lv && (!cat || x.cat === cat) && x.w !== avoid);
+  const fresh = list.filter(x => !recent.has(x.w));
+  if (fresh.length) list = fresh;
+  return list.length ? list[rnd(list.length)] : null;
+}
+function rememberCpuWord(w){
+  try { const r = (sget('mt-solo-recent') || []).filter(x => x !== w); r.unshift(w); sset('mt-solo-recent', r.slice(0, 10)); } catch(e){}
 }
 
 /* ============================================================
@@ -533,6 +732,8 @@ const Snd = {
           this.noise(.3, {gain:.12, hold:3});
           break;
         }
+        case 'unknown': this.note(392, .09, {type:'triangle', gain:.12}); this.note(330, .14, {type:'triangle', gain:.1, at:.12}); break;   // くびかしげ
+        case 'rescue': [784, 988, 1175, 1568].forEach((f, i) => this.note(f, .08, {gain:.07, at:i * .07})); this.noise(.2, {gain:.08, hold:3, at:.3}); break;
         case 'lose': [392, 370, 349, 262].forEach((f, i) => this.note(f, .3, {type:'triangle', gain:.16, at:.4 + i * .28})); break;
       }
     } catch(e){}
@@ -707,7 +908,7 @@ function localCtl(state){
     act(a, p){
       const ns = reduce(c.state, p == null ? c.me() : p, a);
       if (!ns) return false;
-      if (ns.fx && ns.fx.kind === 'miss' && (!c.state.fx || c.state.fx.id !== ns.fx.id)) c.hold = {me: ns.fx.by, text: ns.cards[ns.cards.length - 1].text};
+      if (ns.fx && ns.fx.kind === 'miss' && (!c.state.fx || c.state.fx.id !== ns.fx.id)) c.hold = {me: ns.fx.by, text: lastGuess(ns).text};
       // 回答した人がまだ端末を持っているので、質問者に返すまでお題ボタンを出さない
       if (ns.fx && ns.fx.kind === 'answer' && (!c.state.fx || c.state.fx.id !== ns.fx.id)) c.giveBack = {to: ns.fx.by, from: 1 - ns.fx.by};
       c.state = ns; sset('mt-local', ns); update(); return true;
@@ -717,10 +918,59 @@ function localCtl(state){
   };
   return c;
 }
-async function hostCtl(name, resume, hpMax){
+function lastGuess(s){ for (let i = s.cards.length - 1; i >= 0; i--) if (s.cards[i].type === 'g') return s.cards[i]; return {text:''}; }
+/* 1人用：プレイヤー(0) 対 コンピュータ(1)。コンピュータの手は ai.js の関数に viewFor(state, 1) だけを渡して決める */
+function soloCtl(state){
+  const c = {
+    mode:'solo', state, connected:true, timer:0, fast:false, recorded:false,
+    view(){ return viewFor(c.state, 0); }, me(){ return 0; },
+    apply(p, a){
+      const ns = reduce(c.state, p, a);
+      if (!ns) return false;
+      c.state = ns; update(); c.after(); return true;
+    },
+    act(a){ return c.state.phase === 'play' && c.state.turn !== 0 ? false : c.apply(0, a); },
+    after(){
+      if (c.state.phase === 'over'){ clearTimeout(c.timer); if (!c.recorded){ c.recorded = true; recordSolo(c.state); rememberCpuWord(c.state.players[1].secret.w); } return; }
+      if (c.state.turn === 1) c.schedule(); else c.fast = false;
+    },
+    schedule(){
+      clearTimeout(c.timer);
+      const s = c.state, level = s.solo.level;
+      if (s.phase !== 'play' || s.turn !== 1) return;
+      const cpuView = () => viewFor(c.state, 1);           // ← コンピュータが見てよい情報はこれだけ
+      if (s.step === 'ask'){
+        c.timer = setTimeout(() => {
+          const qi = cpuChooseQuestion(cpuView(), level);
+          if (qi == null || !c.apply(1, {type:'askSolo', qi})) c.apply(1, {type:'skipAsk'});   // 万一受け付けられなくても止まらない
+        }, c.fast ? 120 : 650);
+      } else if (s.step === 'guess'){
+        c.timer = setTimeout(() => {
+          const w = cpuDecideGuess(cpuView(), level);
+          if (!w || !c.apply(1, {type:'guess', text:w.kana || w.w})) c.apply(1, {type:'pass'});
+        }, c.fast ? 150 : 1100);
+      }
+    },
+    speedUp(){ if (c.state.turn === 1 && c.state.phase === 'play'){ c.fast = true; c.schedule(); } },
+    leave(){ clearTimeout(c.timer); }
+  };
+  return c;
+}
+function soloRecKey(level, cat){ return level + '|' + (cat || 'all'); }
+function soloRecords(){ try { const r = JSON.parse(localStorage.getItem('mt-solo-rec') || '{}'); return r && typeof r === 'object' ? r : {}; } catch(e){ return {}; } }
+function recordSolo(s){
+  try {
+    const all = soloRecords(), k = soloRecKey(s.solo.level, s.solo.cat);
+    const r = all[k] || {win:0, lose:0, best:null};
+    if (s.winner === 0){ r.win++; if (r.best == null || s.turnNo < r.best){ r.best = s.turnNo; s.solo.newBest = true; } }
+    else r.lose++;
+    all[k] = r; localStorage.setItem('mt-solo-rec', JSON.stringify(all));
+  } catch(e){}
+}
+async function hostCtl(name, resume, hpMax, rescueAt){
   const c = {
     mode:'host', code: resume ? resume.code : genCode(),
-    state: resume ? resume.state : newState([name || '1人目', '相手'], 0, hpMax),
+    state: resume ? resume.state : newState([name || '1人目', '相手'], 0, hpMax, rescueAt),
     joined: resume ? resume.joined : false, guestCid: resume ? resume.guestCid : null,
     status:'starting', info:null, tr:null,
     view(){ return viewFor(c.state, 0); }, me(){ return 0; },
@@ -828,7 +1078,7 @@ const SPEAKER_OFF = ["............",".....x......","....xx......","..xxxx.x...x"
 const HEART = [".xx.xx.","xxxxxxx","xxxxxxx",".xxxxx.","..xxx..","...x..."];
 
 /* キャラ（オリジナル）：0 = 剣士、1 = 魔法使い。右向きで描き、相手側は左右反転する */
-const PAL = {k:'#0B0B10', h:'#F2B84B', s:'#F6D2AE', m:'#7CF2C6', d:'#3B9E80', w:'#FFFFFF', g:'#8A8AA0', b:'#8A5A3A', r:'#FF5D73', a:'#F2B84B'};
+const PAL = {k:'#0B0B10', h:'#F2B84B', s:'#F6D2AE', m:'#7CF2C6', d:'#3B9E80', w:'#FFFFFF', g:'#8A8AA0', G:'#5E5E72', b:'#8A5A3A', r:'#FF5D73', D:'#A8344A', a:'#F2B84B'};
 const SPRITES = [
  ["................",
   "....kkkkk.......",
@@ -861,8 +1111,61 @@ const SPRITES = [
   "...kaaaaaak.kbk.",
   "..kaaaaaaaakkbk.",
   "..kkkkkkkkkk.bk.",
-  "....kb..kb...k.."]
+  "....kb..kb...k.."],
+ /* 2: よわい（四角いゼリー） */
+ ["................",
+  "................",
+  "................",
+  "....kkkkkkkk....",
+  "...kmmmmmmmmk...",
+  "..kmwwmmmmmmmk..",
+  "..kmwmmmmmmmmk..",
+  "..kmmkmmmmkmmk..",
+  "..kmmkmmmmkmmk..",
+  "..kmmmmmmmmmmk..",
+  "..kmmmmkkmmmmk..",
+  "..kmmmmmmmmmmk..",
+  "..kddmmmmmmddk..",
+  "..kdkddkkddkdk..",
+  "...k.kk..kk.k...",
+  "................"],
+ /* 3: ふつう（いわの ばんにん） */
+ ["................",
+  ".....kkkkkk.....",
+  "....kggggggk....",
+  "....kgaggagk....",
+  "....kggggggk....",
+  "..kkkkggggkkkk..",
+  ".kggkGGGGGGkggk.",
+  ".kggkGgGGgGkggk.",
+  ".kggkGGGGGGkggk.",
+  ".kkkkGGGGGGkkkk.",
+  "....kGGGGGGk....",
+  "....kGGkkGGk....",
+  "...kggk..kggk...",
+  "...kggk..kggk...",
+  "...kkkk..kkkk...",
+  "................"],
+ /* 4: つよい（ことのは りゅう） */
+ ["................",
+  "..........kk....",
+  ".........krrk...",
+  "....kk..krrrrk..",
+  "...krrk.krwkrrk.",
+  "..krrrrkkrrrrrrk",
+  "..krrrrrkrrrkkk.",
+  ".krrrrrrrrrrk...",
+  ".krraarrrrrk....",
+  "krraaaarrrrk....",
+  "krraaaarrrk.....",
+  ".kraaarrrrk.....",
+  "..kkrrkrrk......",
+  "...kDk.kDk......",
+  "...kk..kk.......",
+  "................"]
 ];
+function spriteOf(v, i){ return v.solo && i === 1 ? (CPU_LEVELS[v.solo.level] || CPU_LEVELS.normal).sprite : i; }
+const SPRITE_LABEL = ['剣士', '魔法使い', 'ゼリー', 'いわの ばんにん', 'りゅう'];
 function drawSprite(canvas, idx){
   const map = SPRITES[idx] || SPRITES[0];
   canvas.width = 16; canvas.height = 16;
@@ -962,7 +1265,7 @@ const Msg = {
     this.el = el; this.full = ''; clearInterval(this.timer);
     this.textEl = h('span', {'aria-hidden':'true'}); this.srEl = h('span', {class:'sr', 'aria-live':'polite'}); this.more = h('span', {class:'more blink', 'aria-hidden':'true'}, '▼');
     fill(el, this.textEl, this.srEl);
-    el.addEventListener('click', () => this.finish());
+    el.addEventListener('click', () => { this.finish(); if (ctl && ctl.speedUp) ctl.speedUp(); });
   },
   show(text){
     if (!this.el || text === this.full) return;
@@ -987,7 +1290,10 @@ const Msg = {
    ============================================================ */
 let ctl = null;
 const ui = {screen:'home', homePanel:null, homeErr:'', tab:'mine', drafts:{}, ack:null, lastFx:null, peekTimer:null, lastCards:0, built:null, resultShown:false,
-            hp: [0, 3, 5].includes(sget('mt-hp')) ? sget('mt-hp') : 3, cmdMode:'menu', nextMode:null};
+            hp: [0, 3, 5].includes(sget('mt-hp')) ? sget('mt-hp') : 3, cmdMode:'menu', nextMode:null,
+            rescue: RESCUE_CHOICES.includes(sget('mt-rescue2')) ? sget('mt-rescue2') : 15,
+            soloLevel: CPU_LEVELS[sget('mt-solo-level')] ? sget('mt-solo-level') : 'normal', soloCat: sget('mt-solo-cat') || '', soloWord:null, soloSearch:''};
+const isNet = () => !!ctl && (ctl.mode === 'host' || ctl.mode === 'guest');
 let toastTimer = 0;
 function toast(msg){
   const t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -1008,7 +1314,7 @@ function draftInput(key, attrs){
 function hidePeek(){ ui.peek = false; clearTimeout(ui.peekTimer); }
 function goHome(){
   if (ctl && ctl.leave && ctl.mode !== 'local') ctl.leave();
-  ctl = null; ui.screen = 'home'; ui.built = null; ui.ack = null; ui.lastFx = null; ui.resultShown = false;
+  ctl = null; ui.screen = 'home'; ui.built = null; ui.ack = null; ui.lastFx = null; ui.resultShown = false; ui.seenRescue = null;
   Mosaic.detach(); hidePeek();
   history.replaceState(null, '', location.pathname + (TRANSPORT === 'bc' ? '?transport=bc' : ''));
   update();
@@ -1018,7 +1324,7 @@ function setBar(where, sub){
   if (where) add(w, h('b', null, where));
   if (sub) add(w, sub);
   const net = $('net'); net.replaceChildren();
-  if (ctl && ctl.mode !== 'local' && !ctl.ended){
+  if (isNet() && !ctl.ended){
     const st = ctl.status, ok = st === 'open', idle = st === 'waiting' || st === 'starting' || st === 'connecting';
     add(net, h('span', {class:'netpill ' + (ok ? 'ok' : idle ? '' : 'bad')}, ok ? 'つうしん中' : idle ? (ctl.mode === 'host' ? 'まちうけ中' : 'せつぞく中…') : 'みせつぞく'));
   }
@@ -1029,13 +1335,21 @@ function setBanner(msg, action){
   fill(b, msg, action ? ' ' : '', action ? h('button', {type:'button', class:'linkbtn', id:'banner-act', onclick: action.fn}, action.label) : '');
   b.hidden = false;
 }
-function hpSelector(){
-  const opts = [[3, 'HP 3'], [5, 'HP 5'], [0, 'HP なし']];
-  const box = h('div', {class:'hpsel', role:'radiogroup', 'aria-label':'HP（外れてよい回数）'});
-  const paint = () => [...box.children].forEach((b, i) => b.setAttribute('aria-checked', String(opts[i][0] === ui.hp)));
-  for (const [v, label] of opts) add(box, h('button', {type:'button', role:'radio', id:'hp-' + v, onclick(){ ui.hp = v; sset('mt-hp', v); Snd.play('tap'); paint(); }}, label));
+function optSelector(key, storeKey, idPrefix, opts, label, onChange, extra){
+  const box = h('div', {class:'hpsel' + (extra ? ' ' + extra : ''), role:'radiogroup', 'aria-label':label});
+  const paint = () => [...box.children].forEach((b, i) => b.setAttribute('aria-checked', String(opts[i][0] === ui[key])));
+  for (const [v, text] of opts) add(box, h('button', {type:'button', role:'radio', id:idPrefix + (v === '' ? 'all' : v), onclick(){ ui[key] = v; sset(storeKey, v); Snd.play('tap'); paint(); if (onChange) onChange(v); }}, text));
   paint();
   return box;
+}
+function hpSelector(){ return optSelector('hp', 'mt-hp', 'hp-', [[3, 'HP 3'], [5, 'HP 5'], [0, 'HP なし']], 'HP（外れてよい回数）'); }
+function rescueSelector(){ return optSelector('rescue', 'mt-rescue2', 'rescue-', [[10, '10'], [15, '15'], [20, '20'], [0, 'なし']], '救済ヒントが出はじめる ターン'); }
+function settingsFields(){
+  return [h('div', {class:'field'}, h('span', null, 'HP（はずしても いい かいすう）')), hpSelector(),
+          h('div', {class:'field'}, h('span', null, '救済ヒント（この ターンから。その後 6ターンごと）')), rescueSelector()];
+}
+function settingsLine(v){
+  return 'HP：' + (v.hpMax > 0 ? v.hpMax : 'なし') + '　救済ヒント：' + (v.rescueAt > 0 ? v.rescueAt + 'ターンから' : 'なし');
 }
 
 /* ---------- ホーム ---------- */
@@ -1054,7 +1368,7 @@ function renderHome(){
           await startOnline('host', null, n);
         }},
         h('label', {class:'field'}, h('span', null, 'あなたの なまえ'), nm),
-        h('div', {class:'field'}, h('span', null, 'HP（はずしても いい かいすう）')), hpSelector(),
+        settingsFields(),
         h('button', {class:'pbtn go wide', type:'submit'}, 'へやを つくる'),
         ui.homeErr ? h('p', {class:'err', role:'alert'}, ui.homeErr) : '');
     }
@@ -1084,6 +1398,8 @@ function renderHome(){
     h('div', {class:'menu'},
       saved && saved.phase !== 'over' ? h('button', {class:'pbtn', type:'button', id:'resume', onclick(){ ctl = localCtl(saved); ui.screen = 'game'; update(); }},
         h('span', null, 'つづきから'), h('small', null, saved.players[0].name + ' たい ' + saved.players[1].name)) : '',
+      soloReady() ? h('button', {class:'pbtn', type:'button', id:'mode-solo', onclick(){ ui.screen = 'solo'; ui.soloWord = null; update(); }},
+        h('span', null, '1人で あそぶ'), h('small', null, 'コンピュータと ことばを あてあう')) : '',
       h('button', {class:'pbtn go', type:'button', id:'mode-local', onclick(){ ui.screen = 'names'; update(); }},
         h('span', null, '1だいで あそぶ'), h('small', null, 'スマホを こうたいで わたしながら')),
       h('button', {class:'pbtn', type:'button', id:'mode-host', 'aria-expanded': String(ui.homePanel === 'host'), onclick(){ ui.homePanel = ui.homePanel === 'host' ? '' : 'host'; ui.homeErr = ''; update(); }},
@@ -1096,17 +1412,19 @@ function renderHome(){
       h('ol', null,
         h('li', null, 'それぞれ ひみつの ことばを ふういんします（ひくか、じぶんで かく）。'),
         h('li', null, 'じぶんの ばんには「しつもん」を1かい、そのあと「あてる」を1かい できます。どちらも とばせます。'),
-        h('li', null, 'あいては「はい／いいえ／微妙」で こたえます。こたえは ログに のこります。'),
+        h('li', null, 'あいては「はい／いいえ／微妙／わからない」で こたえます。「わからない」は その ことばに ついて しらない・きめられない ときに つかいます（てがかりは なし。しつもんは つかった ことに なります）。こたえは ログに のこります。'),
         h('li', null, 'こたえが あつまるほど モザイクが くだけて、もじすう→しゅるい→1もじめ が みえてきます。'),
         h('li', null, 'あてて はずれると HPが 1へり、つぎの ばんは しつもん できません。HPが 0になったら まけ。'),
         h('li', null, 'さきに あいての ことばを あてた ほうの かち！'),
-        h('li', null, 'かんじの 推理は ことばを ふういんした 人が 判定します。判定は 正直に！'))),
+        h('li', null, 'かんじの 推理は ことばを ふういんした 人が 判定します。判定は 正直に！'),
+        h('li', null, 'ながびくと（きめた ターンから 6ターンごと）救済ヒントが でます。さいごの 1もじは でません。'),
+        h('li', null, 'じぶんの ばんには「ギブアップ」も できます。'))),
     h('p', {class:'foot'}, 'アカウント とうろくは いりません。2だいで あそぶときは スマホどうしが ちょくせつ つながります。')));
 }
 async function startOnline(role, code, name){
   ui.homeErr = '';
   try {
-    ctl = role === 'host' ? await hostCtl(name, null, ui.hp) : await guestCtl(code, name);
+    ctl = role === 'host' ? await hostCtl(name, null, ui.hp, ui.rescue) : await guestCtl(code, name);
     ui.screen = 'game'; update();
   } catch(e){
     ctl = null;
@@ -1117,6 +1435,68 @@ async function startOnline(role, code, name){
   }
 }
 
+/* ---------- 1人用のじゅんび ---------- */
+function soloCats(){
+  const cats = [];
+  for (const w of soloWords()) if (w.cat && !cats.includes(w.cat)) cats.push(w.cat);
+  return cats;
+}
+function soloRecordText(){
+  const r = soloRecords()[soloRecKey(ui.soloLevel, ui.soloCat)];
+  if (!r) return 'きろく：まだ ありません';
+  return 'きろく：' + r.win + 'しょう ' + r.lose + 'はい' + (r.best != null ? '　さいたん ' + r.best + 'ターン' : '');
+}
+function startSolo(){
+  const cpuWord = pickCpuWord(ui.soloLevel, ui.soloCat, ui.soloWord && ui.soloWord.w);
+  if (!cpuWord || !ui.soloWord){ toast('お題を よみこめませんでした'); return; }
+  ctl = soloCtl(newSoloState(sget('mt-name') || 'あなた', ui.soloWord, cpuWord, ui.soloLevel, ui.hp, ui.rescue, ui.soloCat));
+  ui.screen = 'game'; ui.lastFx = null; ui.built = null; ui.resultShown = false;
+  update();
+}
+function renderSoloSetup(){
+  setBar('1人で あそぶ', 'じゅんび'); setBanner(null);
+  const scr = $('screen'); scr.replaceChildren();
+  const words = soloWords();
+  if (!ui.soloWord || !words.includes(ui.soloWord)) ui.soloWord = words[rnd(words.length)];
+  const lvl = CPU_LEVELS[ui.soloLevel];
+  const rec = h('p', {class:'hint', id:'solo-rec'}, soloRecordText());
+  const refreshRec = () => { rec.textContent = soloRecordText(); };
+  const foe = h('div', {class:'foepick'});
+  const paintFoe = () => { const L = CPU_LEVELS[ui.soloLevel]; fill(foe, (() => { const c = spriteCanvas(L.sprite, L.name); c.style.transform = 'scaleX(-1)'; return c; })(), h('span', null, L.name)); };
+  paintFoe();
+  const drawn = h('div', {class:'drawn', id:'solo-drawn'});
+  const paintWord = () => { const d = ui.soloWord; fill(drawn, d.cat ? h('span', {class:'cat'}, d.cat) : '', h('div', {class:'w'}, d.w), d.kana && d.kana !== d.w ? h('div', {class:'k'}, d.kana) : ''); };
+  paintWord();
+  const results = h('div', {class:'wordlist', id:'solo-results'});
+  const search = h('input', {class:'inp', id:'solo-search', maxlength:20, placeholder:'ことばを さがす（れい：りんご）', autocomplete:'off', 'aria-label':'じぶんの ことばを さがす'});
+  search.value = ui.soloSearch || '';
+  const paintResults = () => {
+    const q = norm(search.value); ui.soloSearch = search.value;
+    results.replaceChildren();
+    if (!q) return;
+    const hits = words.filter(w => norm(w.w).includes(q) || norm(w.kana).includes(q)).slice(0, 24);
+    if (!hits.length){ add(results, h('p', {class:'hint'}, 'みつかりません')); return; }
+    hits.forEach((w, i) => add(results, h('button', {type:'button', class:'wl', id:'sw-' + i, onclick(){ ui.soloWord = w; Snd.play('tap'); paintWord(); }}, w.w)));
+  };
+  search.addEventListener('input', paintResults);
+  paintResults();
+  add(scr, h('div', {class:'win sheet'},
+    h('h2', null, 'あいてを えらぶ'),
+    optSelector('soloLevel', 'mt-solo-level', 'lvl-', [['weak', 'よわい'], ['normal', 'ふつう'], ['strong', 'つよい']], 'コンピュータの つよさ', () => { paintFoe(); refreshRec(); }),
+    foe,
+    h('div', {class:'field'}, h('span', null, 'あいての ことばの しゅるい')),
+    optSelector('soloCat', 'mt-solo-cat', 'cat-', [['', 'ぜんぶ']].concat(soloCats().map(c => [c, c])), 'あいての ことばの しゅるい', refreshRec, 'wrap'),
+    rec,
+    settingsFields(),
+    h('h2', {style:'margin-top:14px'}, 'じぶんの ふういんする ことば'),
+    h('p', null, 'コンピュータが こたえを しっている ことばから えらびます。'),
+    drawn,
+    h('button', {class:'pbtn wide', type:'button', id:'solo-redraw', onclick(){ ui.soloWord = words[rnd(words.length)]; Snd.play('tap'); paintWord(); }}, 'ひきなおす'),
+    search, results,
+    h('button', {class:'pbtn go wide', type:'button', id:'solo-start', style:'margin-top:14px', onclick: startSolo}, 'しょうぶ！'),
+    h('button', {class:'pbtn wide', type:'button', onclick(){ ui.screen = 'home'; update(); }}, 'もどる')));
+}
+
 /* ---------- 名前・HP（1台） ---------- */
 function renderNames(){
   setBar('1だいで あそぶ', 'じゅんび'); setBanner(null);
@@ -1125,14 +1505,14 @@ function renderNames(){
   const b = h('input', {class:'inp', id:'name-b', maxlength:12, value:'Bさん'});
   add(scr, h('form', {class:'win sheet', onsubmit(e){
       e.preventDefault();
-      ctl = localCtl(newState([clean(a.value, 12) || 'Aさん', clean(b.value, 12) || 'Bさん'], rnd(2), ui.hp));
+      ctl = localCtl(newState([clean(a.value, 12) || 'Aさん', clean(b.value, 12) || 'Bさん'], rnd(2), ui.hp, ui.rescue));
       sset('mt-local', ctl.state); ui.screen = 'game'; update();
     }},
     h('h2', null, 'ぼうけんしゃの なまえ'),
     h('p', null, 'どちらが さきに しつもんするかは ランダムで きまります。'),
     h('label', {class:'field'}, h('span', null, '1人目（剣士）'), a),
     h('label', {class:'field'}, h('span', null, '2人目（魔法使い）'), b),
-    h('div', {class:'field'}, h('span', null, 'HP（はずしても いい かいすう）')), hpSelector(),
+    settingsFields(),
     h('button', {class:'pbtn go wide', type:'submit', id:'names-ok'}, 'つぎへ：ことばを ふういんする'),
     h('button', {class:'pbtn wide', type:'button', onclick: goHome}, 'もどる')));
 }
@@ -1168,7 +1548,7 @@ function renderSetup(v){
   setBar('ふういん', mine.name);
   const scr = $('screen'); scr.replaceChildren();
   ui.built = null; Mosaic.detach();
-  const hpLine = h('p', {class:'hint'}, 'このしょうぶの HP：' + (v.hpMax > 0 ? v.hpMax : 'なし（むげん）'));
+  const hpLine = h('p', {class:'hint'}, settingsLine(v));
   if (mine.secret){
     const opp = v.players[1 - me];
     add(scr, h('div', {class:'win sheet'},
@@ -1236,7 +1616,7 @@ function renderLobby(){
     h('h2', null, 'へやを つくった！'),
     h('p', null, 'あいてに へやコードを つたえるか、しょうたいリンクを おくってください。'),
     h('div', {class:'codebig', id:'room-code', 'aria-label':'へやコード ' + ctl.code.split('').join(' ')}, ctl.code),
-    h('p', {class:'hint', style:'text-align:center'}, 'HP：' + (ctl.state.hpMax > 0 ? ctl.state.hpMax : 'なし')),
+    h('p', {class:'hint', style:'text-align:center'}, settingsLine(ctl.state)),
     h('div', {class:'row'},
       h('button', {class:'pbtn go grow', type:'button', id:'share', onclick: share}, 'しょうたいリンクを おくる'),
       h('button', {class:'pbtn', type:'button', onclick: copy}, 'コピー')),
@@ -1278,15 +1658,16 @@ function buildPlay(){
     h('div', {class:'mine', id:'mine'}),
     h('section', {class:'win log', 'aria-label':'ログ'}, h('div', {class:'tabs', role:'tablist', id:'tabs'}), h('ol', {class:'items', id:'items'})),
     h('div', {class:'dock', id:'dock'}, h('div', {class:'win msgwin', id:'msg'}), h('div', {class:'cmd', id:'cmd'})));
+  scr.classList.add('battle');
   Mosaic.attach(canvas);
   Msg.bind($('msg'));
   ui.built = {dockKey:null, sealKey:null, revealed:false};
 }
 function renderSeal(v, freshEnd){
   const me = v.you, o = 1 - me, opp = v.players[o], sec = opp.secret, hz = v.myHints, over = v.phase === 'over';
-  $('seal-who').textContent = opp.name + 'の ふういんした ことば';
+  $('seal-who').textContent = opp.name + (hz.cat ? 'の ことば' : 'の ふういんした ことば');
   $('seal-cat').textContent = hz.cat ? 'しゅるい：' + hz.cat : '';
-  const key = JSON.stringify([over, sec, hz.pts]);
+  const key = JSON.stringify([over, sec, hz.pts, hz.level, hz.revealed]);
   if (ui.built.sealKey !== key){
     const firstDraw = ui.built.sealKey == null;
     ui.built.sealKey = key;
@@ -1294,11 +1675,13 @@ function renderSeal(v, freshEnd){
     slots.replaceChildren();
     let label = '';
     if (!over && sec && hz.len){
-      for (let i = 0; i < hz.len; i++) add(slots, h('span', {class:'slot'}, i === 0 && hz.first ? hz.first : ''));
-      label = (hz.lenKana ? 'よみ ' : '') + hz.len + 'もじ' + (hz.first ? '、1もじめは「' + hz.first + '」' : '');
+      const rv = hz.revealed || [];
+      for (let i = 0; i < hz.len; i++) add(slots, h('span', {class:'slot' + (rv[i] ? ' open' : '')}, rv[i] || ''));
+      label = (hz.lenKana ? 'よみ ' : '') + hz.len + 'もじ' + (rv.length ? '、あたまは「' + rv.join('') + '」' : '');
+    } else if (!over && hz.revealed && hz.revealed.length){ add(slots, h('span', {class:'slot open'}, hz.revealed[0]), h('span', {class:'unknown', 'aria-hidden':'true'}, '…')); label = '1もじめは「' + hz.revealed[0] + '」';
     } else if (!over){ add(slots, h('span', {class:'unknown', 'aria-hidden':'true'}, '？')); label = 'まだ なにも みえません'; }
     add(slots, h('span', {class:'sr'}, 'あいての ことば：' + label + (hz.cat ? '。しゅるいは ' + hz.cat : '')));
-    if (!over) Mosaic.setPts(hz.pts, !firstDraw);
+    if (!over) Mosaic.setPts(hz.pts + (hz.level || 0) * 2, !firstDraw);
   }
   const rev = $('reveal');
   if (over && !ui.built.revealed && sec){
@@ -1317,28 +1700,39 @@ function renderSeal(v, freshEnd){
   const pips = h('div', {class:'pips', role:'img', 'aria-label':'てがかり ' + Math.min(hz.pts, MAXPTS) + ' / ' + MAXPTS});
   const LBL = {2:'もじすう', 4:'しゅるい', 7:'1もじめ'};
   for (let i = 1; i <= MAXPTS; i++) add(pips, h('span', {class:'pip' + (hz.pts >= i ? ' on' : '')}, LBL[i] ? h('span', {class:'mk'}, LBL[i]) : ''));
-  add(g, h('div', {class:'gauge'}, pips,
-      h('span', {class:'rule'}, 'はい＝2', h('br'), 'いいえ・微妙＝1'),
+  add(g, h('div', {class:'gauge'}, h('div', {class:'gwrap'}, pips, h('span', {class:'rule'}, 'はい＝2　いいえ・微妙＝1　わからない＝0')),
       h('button', {type:'button', class:'help', id:'gauge-help', 'aria-expanded': String(!!ui.gaugeHelp), 'aria-label':'てがかりゲージの せつめい', onclick(){ ui.gaugeHelp = !ui.gaugeHelp; renderSeal(ctl.view(), false); }}, '?')),
-    ui.gaugeHelp ? h('p', {class:'helptext'}, 'しつもんの こたえが あつまるほど モザイクが くだけます。ゲージが すすむと もじすう → しゅるい → 1もじめ の じゅんに みえてきます。') : '');
+    ui.gaugeHelp ? h('p', {class:'helptext'}, 'しつもんの こたえが あつまるほど モザイクが くだけます。ゲージが すすむと もじすう → しゅるい → 1もじめ の じゅんに みえてきます。ながびくと 救済ヒントで つぎの もじも みえます（さいごの 1もじは でません）。') : '');
 }
 function renderField(v){
   const me = v.you, o = 1 - me;
   for (const [side, i] of [['me', me], ['opp', o]]){
     const cv = $('spr-' + side);
-    if (cv.dataset.idx !== String(i)){ drawSprite(cv, i); cv.setAttribute('role', 'img'); }
-    cv.setAttribute('aria-label', v.players[i].name + '（' + (i === 0 ? '剣士' : '魔法使い') + '）');
+    const si = spriteOf(v, i);
+    if (cv.dataset.idx !== String(si)){ drawSprite(cv, si); cv.setAttribute('role', 'img'); }
+    cv.setAttribute('aria-label', v.players[i].name + '（' + SPRITE_LABEL[si] + '）');
     $('nm-' + side).textContent = v.players[i].name;
     fill($('hp-' + side), hearts(v.players[i].hp, v.hpMax));
     const f = $('f-' + side);
     f.classList.toggle('active', v.phase === 'play' && v.turn === i && !(ctl.mode === 'local' && ctl.hold));
-    f.classList.toggle('down', v.phase === 'over' && v.overBy === 'hp' && v.winner !== i);
+    f.classList.toggle('foe', !!v.solo && i === 1);
+    f.classList.toggle('down', v.phase === 'over' && (v.overBy === 'hp' || v.overBy === 'giveup') && v.winner !== i);
   }
 }
 function fxOn(side, cls, text){
   const f = $('f-' + side); if (!f) return;
   const el = h('span', {class:'fxl ' + cls, 'aria-hidden':'true'}, text || '');
   f.appendChild(el); setTimeout(() => el.remove(), 1000);
+}
+function puzzled(side){
+  const f = $('f-' + side); if (!f) return;
+  f.classList.remove('puzzled'); void f.offsetWidth; f.classList.add('puzzled'); setTimeout(() => f.classList.remove('puzzled'), 900);
+}
+function rescueFx(v){
+  Snd.play('rescue');
+  const hz = v.myHints;
+  if (!reduceMotion() && Mosaic.canvas){ Mosaic.setPts(Math.max(0, hz.pts + (hz.level - 1) * 2), false); Mosaic.setPts(hz.pts + hz.level * 2, true); }
+  const seal = document.querySelector('.seal'); if (seal){ seal.classList.remove('glint'); void seal.offsetWidth; seal.classList.add('glint'); setTimeout(() => seal.classList.remove('glint'), 900); }
 }
 function hurt(side){
   const f = $('f-' + side); if (!f) return;
@@ -1367,20 +1761,23 @@ function renderLog(v){
   const all = v.cards.map((c, i) => Object.assign({i}, c));
   const mine = all.filter(c => c.by === me), theirs = all.filter(c => c.by !== me);
   fill(tabs,
-    h('button', {role:'tab', type:'button', id:'tab-mine', 'aria-selected': String(ui.tab === 'mine'), onclick(){ ui.tab = 'mine'; renderLog(ctl.view()); }}, v.players[me].name + 'の ログ（' + mine.length + '）'),
-    h('button', {role:'tab', type:'button', id:'tab-theirs', 'aria-selected': String(ui.tab !== 'mine'), onclick(){ ui.tab = 'theirs'; renderLog(ctl.view()); }}, v.players[1 - me].name + 'の ログ（' + theirs.length + '）'));
+    h('button', {role:'tab', type:'button', id:'tab-mine', 'aria-selected': String(ui.tab === 'mine'), onclick(){ ui.tab = 'mine'; renderLog(ctl.view()); }}, (v.solo ? 'じぶん' : v.players[me].name) + 'の ログ（' + mine.length + '）'),
+    h('button', {role:'tab', type:'button', id:'tab-theirs', 'aria-selected': String(ui.tab !== 'mine'), onclick(){ ui.tab = 'theirs'; renderLog(ctl.view()); }}, (v.solo ? 'あいて' : v.players[1 - me].name) + 'の ログ（' + theirs.length + '）'));
   const src = ui.tab === 'mine' ? mine : theirs;
   let qn = 0, gn = 0; const nums = {};
-  for (const c of src) nums[c.i] = c.type === 'q' ? ++qn : ++gn;
+  for (const c of src) if (c.type !== 'h') nums[c.i] = c.type === 'q' ? ++qn : ++gn;
   list.replaceChildren();
   const old = list.parentElement.querySelector('.empty'); if (old) old.remove();
   if (!src.length) list.after(h('p', {class:'empty'}, ui.tab === 'mine' ? 'まだ ログが ありません。はい・いいえで こたえられる しつもんから はじめよう。' : v.players[1 - me].name + 'は まだ なにも きいていません。'));
   for (const c of src.slice().reverse()){
     const isNew = c.i >= ui.lastCards && ui.lastCards > 0;
-    if (c.type === 'q'){
+    if (c.type === 'h'){
+      add(list, h('li', {class:'item h' + (isNew ? ' new' : '')},
+        h('span', {class:'no'}, 'ヒント'), h('span', {class:'q'}, c.text), h('span', {class:'a hint'}, '★')));
+    } else if (c.type === 'q'){
       add(list, h('li', {class:'item q' + (isNew ? ' new' : '')},
         h('span', {class:'no'}, 'Q' + nums[c.i]), h('span', {class:'q'}, c.text),
-        h('span', {class:'a ' + c.ans, 'aria-label':'こたえ：' + ANS[c.ans]}, ANS[c.ans])));
+        h('span', {class:'a ' + c.ans, 'aria-label':'こたえ：' + ANS[c.ans]}, c.ans === 'unknown' ? '？' : ANS[c.ans])));
     } else {
       add(list, h('li', {class:'item g ' + (c.ok ? 'hit' : 'miss') + (isNew ? ' new' : '')},
         h('span', {class:'no'}, '推理' + nums[c.i]),
@@ -1392,22 +1789,29 @@ function renderLog(v){
 function narrate(v){
   const P = i => v.players[i].name;
   const last = v.cards[v.cards.length - 1];
+  const lastG = (() => { for (let i = v.cards.length - 1; i >= 0; i--) if (v.cards[i].type === 'g') return v.cards[i]; return null; })();
   if (v.phase === 'over'){
     const w = v.winner, l = 1 - w;
-    if (v.overBy === 'hp') return (last && !last.ok ? P(l) + 'の 推理「' + last.text + '」は はずれ！\n' : '') + P(l) + 'の HPが なくなった！ ' + P(w) + 'の しょうり！';
+    if (v.overBy === 'giveup') return P(l) + 'は ギブアップした…\n' + P(w) + 'の しょうり！';
+    if (v.overBy === 'hp') return (lastG && !lastG.ok ? P(l) + 'の 推理「' + lastG.text + '」は はずれ！\n' : '') + P(l) + 'の HPが なくなった！ ' + P(w) + 'の しょうり！';
     return P(w) + 'は ふういんを といた！\nことばは「' + v.players[l].secret.w + '」だった！';
   }
   const fx = v.fx; let a = '';
   if (fx){
     if (fx.kind === 'start') a = 'しょうぶ かいし！';
     else if (fx.kind === 'ask' && v.pending) a = P(fx.by) + 'は しつもんした！\n「' + v.pending.text + '」';
-    else if (fx.kind === 'answer' && last && last.type === 'q') a = P(1 - fx.by) + 'の こたえは「' + ANS[last.ans] + '」！ ' + ({yes:'ヒット！', no:'からぶり…', maybe:'かすった！'})[last.ans];
-    else if (fx.kind === 'miss' && last) a = P(fx.by) + 'の 推理「' + last.text + '」は はずれ！' + (v.hpMax > 0 ? '\n' + P(fx.by) + 'に 1の ダメージ！' : '');
+    else if (fx.kind === 'answer' && last && last.type === 'q'){
+      const tail = ({yes:'ヒット！', no:'からぶり…', maybe:'かすった！', unknown:'… てがかりは なし'})[last.ans];
+      a = v.solo ? P(fx.by) + 'の しつもん：「' + last.text + '」\nこたえは「' + ANS[last.ans] + '」！ ' + tail
+                 : P(1 - fx.by) + 'の こたえは「' + ANS[last.ans] + '」' + (last.ans === 'unknown' ? '' : '！ ') + tail;
+    }
+    else if (fx.kind === 'miss' && lastG) a = P(fx.by) + 'の 推理「' + lastG.text + '」は はずれ！' + (v.hpMax > 0 ? '\n' + P(fx.by) + 'に 1の ダメージ！' : '');
     else if (fx.kind === 'judge' && v.pending) a = P(fx.by) + 'の 推理は「' + v.pending.text + '」！\n' + P(1 - fx.by) + 'の 判定を まつ…';
     else if (fx.kind === 'pass') a = P(fx.by) + 'は ようすを みている…';
   }
   let b = '';
-  if (v.step === 'ask' && !(fx && fx.kind === 'ask')) b = P(v.turn) + 'の ばん。どうする？';
+  if (v.lastRescue && v.lastRescue === v.turnNo && v.step !== 'awaitAnswer' && !(fx && fx.kind === 'answer')) b = 'ながい たたかいに… ふしぎな ヒントが あらわれた！';
+  else if (v.step === 'ask' && !(fx && fx.kind === 'ask')) b = P(v.turn) + 'の ばん。どうする？';
   else if (v.step === 'guess' && v.penalized && fx && fx.kind !== 'answer') b = P(v.turn) + 'の ばん。しつもんは ふうじられている！';
   return [a, b].filter(Boolean).join('\n');
 }
@@ -1449,7 +1853,7 @@ function renderDock(v){
   const answerPanel = asker => local && ui.handAck !== handKey ? handOff(1 - asker, 'しつもんに こたえて もらいます。', handKey, 'こたえる') : (setTimeout(() => Msg.finish(), 0), h('div', null,
     h('p', {class:'say'}, local ? h('span', null, h('b', null, P(1 - asker)), 'が こたえてください') : h('span', null, h('b', null, P(asker)), 'からの しつもん')),
     h('p', {class:'sr', id:'pending-q'}, v.pending.text),
-    h('div', {class:'grid'}, ['yes', 'no', 'maybe'].map(k => h('button', {class:'pbtn center ansbtn ' + k, type:'button', id:'ans-' + k,
+    h('div', {class:'grid four'}, ['yes', 'no', 'maybe', 'unknown'].map(k => h('button', {class:'pbtn center ansbtn ' + k, type:'button', id:'ans-' + k,
       onclick(){ ctl.act({type:'answer', ans:k}, local ? 1 - asker : undefined); }}, ANS[k])))));
   const judgePanel = guesser => local && ui.handAck !== handKey ? handOff(1 - guesser, '推理が あっているか 判定 して もらいます。', handKey, '判定する') : (setTimeout(() => Msg.finish(), 0), h('div', null,
     h('p', {class:'say'}, local ? h('span', null, h('b', null, P(1 - guesser)), 'が 判定 してください') : h('span', null, h('b', null, P(guesser)), 'の 推理を 判定 してください')),
@@ -1463,8 +1867,24 @@ function renderDock(v){
     h('button', {class:'pbtn', type:'button', role:'menuitem', id:'cmd-ask', disabled: !canAsk, onclick(){ setMode('ask'); }}, 'しつもん'),
     h('button', {class:'pbtn', type:'button', role:'menuitem', id:'cmd-guess', onclick(){
       if (v.step === 'ask'){ ui.nextMode = 'guess'; Snd.play('tap'); ctl.act({type:'skipAsk'}); } else setMode('guess'); }}, 'あてる'),
-    h('button', {class:'pbtn', type:'button', role:'menuitem', id:'cmd-pass', onclick(){ Snd.play('tap'); ctl.act({type:'pass'}); }}, 'パス'));
-  if (myTurn){
+    h('button', {class:'pbtn', type:'button', role:'menuitem', id:'cmd-pass', onclick(){ Snd.play('tap'); ctl.act({type:'pass'}); }}, 'パス'),
+    h('button', {class:'giveup', type:'button', role:'menuitem', id:'cmd-giveup', onclick(){ setMode('giveup'); }}, 'ギブアップ'));
+  const giveupPanel = () => h('div', {role:'alertdialog', 'aria-labelledby':'giveup-q'},
+    h('p', {class:'bigq', id:'giveup-q'}, 'ほんとうに ギブアップする？'),
+    h('p', {class:'say'}, 'ギブアップすると ' + P(o) + 'の かちに なります。'),
+    h('div', {class:'row'},
+      h('button', {class:'pbtn warn grow center', type:'button', id:'giveup-yes', onclick(){ Snd.play('tap'); ctl.act({type:'giveup'}); }}, 'ギブアップする'),
+      h('button', {class:'pbtn grow center', type:'button', id:'giveup-no', onclick(){ setMode('menu'); }}, 'やめる')));
+  if (myTurn && ui.cmdMode === 'giveup' && (v.step === 'ask' || v.step === 'guess')){
+    add(cmd, giveupPanel());
+    setTimeout(() => { const b = $('giveup-no'); b && b.focus({preventScroll:true}); }, 0);
+  } else if (myTurn && v.solo && v.step === 'ask' && ui.cmdMode === 'ask'){
+    const Q = window.SOLO_Q || [];
+    const used = new Set(v.cards.filter(c => c.by === me && c.type === 'q').map(c => c.qi));
+    const list = h('div', {class:'qlist', role:'listbox', 'aria-label':'しつもんを えらぶ'});
+    Q.forEach((q, qi) => { if (!used.has(qi)) add(list, h('button', {type:'button', class:'wl', id:'sq-' + qi, role:'option', onclick(){ Snd.play('ask'); ctl.act({type:'askSolo', qi}); }}, qText(q))); });
+    add(cmd, list, h('button', {class:'pbtn wide center', type:'button', id:'back', style:'margin-top:8px', onclick(){ setMode('menu'); }}, 'もどる'));
+  } else if (myTurn){
     if (v.step === 'ask' && ui.cmdMode === 'ask'){
       const inp = draftInput('q', {id:'q-input', maxlength:60, placeholder:'はい/いいえで こたえる しつもん', enterkeyhint:'send', 'aria-label':'しつもん'});
       const used = new Set(v.cards.filter(c => c.by === me && c.type === 'q').map(c => c.text));
@@ -1486,7 +1906,9 @@ function renderDock(v){
       const inp = draftInput('g', {id:'g-input', maxlength:30, placeholder:P(o) + 'の ことばは？（ひらがなでも OK）', enterkeyhint:'done', 'aria-label':'こたえ'});
       add(cmd, h('form', {onsubmit(e){
           e.preventDefault(); const t = clean(inp.value, 30); if (!t){ inp.focus(); return; }
-          Snd.play('tap'); if (ctl.act({type:'guess', text:t})) ui.drafts.g = '';
+          Snd.play('tap');
+          if (ctl.act({type:'guess', text:t})) ui.drafts.g = '';
+          else if (v.solo){ toast('ひらがな か カタカナで いれてください'); inp.focus(); }
         }},
         v.penalized ? h('p', {class:'notice', id:'penalty'}, 'まえの 推理が はずれたので、この ばんは しつもん できません。') : '',
         inp,
@@ -1499,6 +1921,8 @@ function renderDock(v){
     } else if (v.step === 'awaitJudge'){
       add(cmd, local ? judgePanel(me) : wait(P(o) + 'が 判定 しています'));
     }
+  } else if (v.solo){
+    add(cmd, h('p', {class:'say', role:'status'}, P(o) + 'の ばん', h('span', {class:'blink'}, '…'), ' （メッセージを タップで はやおくり）'));
   } else {
     if (v.step === 'ask') add(cmd, wait(P(o) + 'が かんがえています'));
     else if (v.step === 'awaitAnswer') add(cmd, answerPanel(o));
@@ -1511,25 +1935,36 @@ function renderResult(v, freshEnd){
   if (v.phase !== 'over'){ box.hidden = true; box.replaceChildren(); ui.resultShown = false; return; }
   if (ui.resultShown) return;
   ui.resultShown = true;
-  const delay = freshEnd && !reduceMotion() ? 2200 : 0;
+  const delay = freshEnd && !reduceMotion() ? (v.overBy === 'giveup' ? 900 : 2200) : 0;
   const me = v.you, w = v.winner, l = 1 - w;
   const qs = v.cards.filter(c => c.by === w && c.type === 'q').length;
   const gs = v.cards.filter(c => c.by === w && c.type === 'g').length;
   const iWon = ctl.mode === 'local' || me === w;
-  const how = v.overBy === 'hp'
-    ? v.players[l].name + 'の HPが なくなりました。'
+  const how = v.overBy === 'giveup' ? v.players[l].name + 'が ギブアップした。'
+    : v.overBy === 'hp' ? v.players[l].name + 'の HPが なくなりました。'
     : 'しつもん' + qs + 'かい、' + gs + 'かいめの 推理で「' + v.players[l].secret.w + '」を あばきました。';
+  const solo = ctl.mode === 'solo';
   setTimeout(() => {
     if (!ctl || ctl.view().phase !== 'over') return;
+    const soloLine = solo ? (() => {
+      const st = ctl.state, r = soloRecords()[soloRecKey(st.solo.level, st.solo.cat)];
+      const head = st.winner === 0 ? st.turnNo + 'ターンで クリア！' + (st.solo.newBest ? '　しんきろく！' : '') : '';
+      const tail = r ? '（' + CPU_LEVELS[st.solo.level].label + '・' + (st.solo.cat || 'ぜんぶ') + '：' + r.win + 'しょう ' + r.lose + 'はい' + (r.best != null ? '　さいたん ' + r.best + 'ターン' : '') + '）' : '';
+      return h('p', {class:'amber', id:'solo-result'}, head, head && tail ? h('br') : '', tail);
+    })() : '';
     fill(box, h('div', {class:'win ' + (iWon ? 'fmint' : ''), role:'dialog', 'aria-labelledby':'res-title'},
       h('p', {class:iWon ? 'mint' : 'red', style:'margin:0'}, iWon ? 'しょうり！' : 'まけてしまった…'),
       h('p', {class:'big', id:'res-title'}, v.players[w].name + 'の かち'),
       h('p', null, how),
+      soloLine,
       h('dl', null,
         h('dt', null, v.players[0].name), h('dd', null, v.players[0].secret.w),
         h('dt', null, v.players[1].name), h('dd', null, v.players[1].secret.w)),
       h('div', {class:'row'},
-        h('button', {class:'pbtn go grow center', type:'button', id:'rematch', onclick(){ ui.resultShown = false; ui.built = null; ctl.act({type:'rematch'}); }}, 'もういちど'),
+        h('button', {class:'pbtn go grow center', type:'button', id:'rematch', onclick(){
+          ui.resultShown = false; ui.built = null;
+          if (ctl.mode === 'solo'){ ctl.leave(); ctl = null; ui.screen = 'solo'; ui.soloWord = null; $('result').hidden = true; update(); return; }
+          ctl.act({type:'rematch'}); }}, 'もういちど'),
         h('button', {class:'pbtn grow center', type:'button', id:'to-home', onclick(){ if (ctl.mode === 'local') sset('mt-local', null); goHome(); }}, 'ホームへ'))));
     box.hidden = false;
     $('rematch').focus({preventScroll:true});
@@ -1547,21 +1982,24 @@ function effects(v){
     const t = side(1 - fx.by);
     if (last.ans === 'yes'){ fxOn(t, 'fx-hit'); fxOn(t, 'fx-word mint', 'ヒット！'); Snd.play('hit'); }
     else if (last.ans === 'no'){ fxOn(t, 'fx-whiff'); fxOn(t, 'fx-word', 'ミス'); Snd.play('whiff'); }
+    else if (last.ans === 'unknown'){ puzzled(t); fxOn(t, 'fx-word', '…？'); Snd.play('unknown'); }
     else { fxOn(t, 'fx-hit small'); fxOn(t, 'fx-word amber', 'かすり'); Snd.play('graze'); }
   } else if (fx.kind === 'miss' || fx.kind === 'ko'){
     const t = side(fx.by);
     hurt(t); shake(); Snd.play('damage');
     fxOn(t, 'fx-dmg', v.hpMax > 0 ? '-1' : 'はずれ');
-    if (ctl.mode !== 'local' && fx.kind === 'miss') toast(fx.by === me ? 'はずれ。つぎの ばんは しつもん できません' : v.players[fx.by].name + 'の 推理は はずれた');
+    if (isNet() && fx.kind === 'miss') toast(fx.by === me ? 'はずれ。つぎの ばんは しつもん できません' : v.players[fx.by].name + 'の 推理は はずれた');
+  } else if (fx.kind === 'giveup'){
+    Snd.play('lose'); const f = $('f-' + side(fx.by)); if (f) f.classList.add('down');
   } else if (fx.kind === 'solved'){
     Snd.play('shatter'); Snd.play('fanfare');
     $('live').textContent = v.players[fx.by].name + 'が 正解しました';
   } else if (fx.kind === 'ask'){
-    if (ctl.mode !== 'local' && fx.by !== me) Snd.play('ask');
+    if (isNet() && fx.by !== me) Snd.play('ask');
   } else if (fx.kind === 'judge'){
-    if (ctl.mode !== 'local' && fx.by !== me) Snd.play('turn');
+    if (isNet() && fx.by !== me) Snd.play('turn');
   } else if (fx.kind === 'start' || fx.kind === 'pass'){
-    if (ctl.mode !== 'local' && v.turn === me){ Snd.play('turn'); toast('あなたの ばんです'); }
+    if (ctl.mode !== 'local' && v.turn === me){ Snd.play('turn'); if (isNet()) toast('あなたの ばんです'); }
   }
 }
 function renderGame(){
@@ -1569,7 +2007,7 @@ function renderGame(){
   const v = ctl.view();
   if (ctl.mode === 'host' && !ctl.joined){ renderLobby(); return; }
   if (ctl.mode === 'guest' && !v){ renderGuestWait(); return; }
-  if (ctl.mode !== 'local' && ctl.status !== 'open'){
+  if (isNet() && ctl.status !== 'open'){
     if (ctl.mode === 'host') setBanner('あいてとの せつぞくが きれました。あいてが ページを ひらきなおすと さいかい できます。');
     else setBanner('せつぞくが きれました。さいせつぞく しています…', {label:'やめて さいしょの がめんへ', fn(){ sset('mt-guest', null); goHome(); }});
   } else setBanner(null);
@@ -1579,11 +2017,15 @@ function renderGame(){
   if (!ui.built) buildPlay();
   const me = v.you;
   if (ctl.mode === 'local' && ctl.hold) setBar('ターン ' + (v.turnNo - 1), v.players[me].name + 'の 推理');
-  else if (v.phase === 'play') setBar('ターン ' + v.turnNo, v.players[v.turn].name + 'の ばん' + (ctl.mode !== 'local' && v.turn !== me ? '（あいて）' : ''));
+  else if (v.phase === 'play') setBar('ターン ' + v.turnNo, v.players[v.turn].name + 'の ばん' + (isNet() && v.turn !== me ? '（あいて）' : ''));
   else setBar('けっちゃく', v.players[v.winner].name + 'の かち');
   renderField(v);
+  const firstRender = ui.lastFx == null;
   effects(v);
   renderSeal(v, freshEnd);
+  const rk = String(v.lastRescue || 0);
+  if (v.phase === 'play' && v.lastRescue && ui.seenRescue !== rk && !firstRender) rescueFx(v);
+  ui.seenRescue = rk;
   renderMine(v);
   renderLog(v);
   ui.lastCards = v.cards.length;
@@ -1592,9 +2034,10 @@ function renderGame(){
 }
 function update(){
   try {
+    if (!ui.built) $('screen').classList.remove('battle');
     if (!ctl){
       $('cover').hidden = true; $('result').hidden = true;
-      if (ui.screen === 'names') renderNames(); else renderHome();
+      if (ui.screen === 'names') renderNames(); else if (ui.screen === 'solo' && soloReady()) renderSoloSetup(); else renderHome();
       return;
     }
     renderGame();
