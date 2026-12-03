@@ -47,8 +47,7 @@ button{cursor:pointer}
 .pbtn.warn{box-shadow:0 -3px 0 0 var(--red),0 3px 0 0 var(--red),-3px 0 0 0 var(--red),3px 0 0 0 var(--red)}
 .pbtn[disabled]{color:#5c5c72;cursor:not-allowed;box-shadow:0 -3px 0 0 #3a3a4c,0 3px 0 0 #3a3a4c,-3px 0 0 0 #3a3a4c,3px 0 0 0 #3a3a4c}
 .pbtn[disabled]::before{visibility:hidden}
-.pbtn.center{justify-content:center;padding-left:12px;text-align:center}
-.pbtn.center::before{left:auto;margin-left:-22px;position:relative}
+.pbtn.center{justify-content:center;padding-left:26px;padding-right:26px;text-align:center}
 .pbtn.wide{width:calc(100% - 6px)}
 .inp{width:100%;min-height:46px;padding:8px 10px;border:0;background:var(--deep);color:var(--white);font-size:16px;margin:3px 0;
   box-shadow:0 -3px 0 0 var(--dim),0 3px 0 0 var(--dim),-3px 0 0 0 var(--dim),3px 0 0 0 var(--dim)}
@@ -139,7 +138,7 @@ canvas.mosaic{position:absolute;inset:0;width:100%;height:100%;z-index:2}
 .pips{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .pip{height:8px;background:#34344a;position:relative}
 .pip.on{background:var(--mint)}
-.pip .mk{position:absolute;right:0;top:10px;font-size:11px;color:var(--dim);white-space:nowrap;line-height:1.2}
+.pip .mk{position:absolute;right:0;top:10px;font-size:12px;color:var(--dim);white-space:nowrap;line-height:1.2}
 .pip.on .mk{color:var(--mint)}
 .gauge .rule{font-size:12px;color:var(--dim);margin-top:24px;line-height:1.3;text-align:right}
 .help{width:32px;height:32px;border:0;background:var(--bg);color:var(--amber);margin:3px;flex:none;position:relative;
@@ -709,6 +708,8 @@ function localCtl(state){
       const ns = reduce(c.state, p == null ? c.me() : p, a);
       if (!ns) return false;
       if (ns.fx && ns.fx.kind === 'miss' && (!c.state.fx || c.state.fx.id !== ns.fx.id)) c.hold = {me: ns.fx.by, text: ns.cards[ns.cards.length - 1].text};
+      // 回答した人がまだ端末を持っているので、質問者に返すまでお題ボタンを出さない
+      if (ns.fx && ns.fx.kind === 'answer' && (!c.state.fx || c.state.fx.id !== ns.fx.id)) c.giveBack = {to: ns.fx.by, from: 1 - ns.fx.by};
       c.state = ns; sset('mt-local', ns); update(); return true;
     },
     connected: true,
@@ -1098,7 +1099,8 @@ function renderHome(){
         h('li', null, 'あいては「はい／いいえ／微妙」で こたえます。こたえは ログに のこります。'),
         h('li', null, 'こたえが あつまるほど モザイクが くだけて、もじすう→しゅるい→1もじめ が みえてきます。'),
         h('li', null, 'あてて はずれると HPが 1へり、つぎの ばんは しつもん できません。HPが 0になったら まけ。'),
-        h('li', null, 'さきに あいての ことばを あてた ほうの かち！'))),
+        h('li', null, 'さきに あいての ことばを あてた ほうの かち！'),
+        h('li', null, 'かんじの 推理は ことばを ふういんした 人が 判定します。判定は 正直に！'))),
     h('p', {class:'foot'}, 'アカウント とうろくは いりません。2だいで あそぶときは スマホどうしが ちょくせつ つながります。')));
 }
 async function startOnline(role, code, name){
@@ -1149,7 +1151,7 @@ function renderCover(v){
   const me = ctl.me(), nm = v.players[me].name;
   const what = v.phase === 'setup'
     ? 'ひみつの ことばを ふういんします。' + v.players[1 - me].name + 'は がめんを みないでください。'
-    : (v.penalized ? 'まえの すいりが はずれたので、この ばんは「あてる」か「パス」だけ できます。' : nm + 'の ばんです。しつもん1かい、あてる1かい できます。');
+    : (v.penalized ? 'まえの 推理が はずれたので、この ばんは「あてる」か「パス」だけ できます。' : nm + 'の ばんです。しつもん1かい、あてる1かい できます。');
   fill(cov, h('div', {class:'win famber'},
     h('p', {class:'small'}, 'スマホを わたしてください'),
     h('p', {class:'name'}, nm),
@@ -1346,9 +1348,9 @@ function renderMine(v){
   const me = v.you, sec = v.players[me].secret, box = $('mine');
   box.replaceChildren();
   if (!sec) return;
-  const handKey = [v.turnNo, v.step, me, !!ctl.hold].join(':');
+  const handKey = [v.turnNo, v.step, me, !!ctl.hold, !!ctl.giveBack].join(':');
   if (ui.peekKey !== handKey){ ui.peekKey = handKey; hidePeek(); }
-  if (ctl.mode === 'local' && (ctl.hold || v.phase !== 'play' || v.step === 'awaitAnswer' || v.step === 'awaitJudge')){
+  if (ctl.mode === 'local' && (ctl.hold || ctl.giveBack || v.phase !== 'play' || v.step === 'awaitAnswer' || v.step === 'awaitJudge')){
     if (v.phase === 'play' && !ctl.hold) add(box, h('span', null, v.players[1 - me].name + 'が そうさ中です'));
     return;
   }
@@ -1381,9 +1383,9 @@ function renderLog(v){
         h('span', {class:'a ' + c.ans, 'aria-label':'こたえ：' + ANS[c.ans]}, ANS[c.ans])));
     } else {
       add(list, h('li', {class:'item g ' + (c.ok ? 'hit' : 'miss') + (isNew ? ' new' : '')},
-        h('span', {class:'no'}, 'すいり' + nums[c.i]),
+        h('span', {class:'no'}, '推理' + nums[c.i]),
         h('span', {class:'q'}, c.ok ? '「' + c.text + '」' : h('s', null, '「' + c.text + '」')),
-        h('span', {class:'a ' + (c.ok ? 'hit' : 'miss')}, c.ok ? 'せいかい' : 'はずれ')));
+        h('span', {class:'a ' + (c.ok ? 'hit' : 'miss')}, c.ok ? '正解' : 'はずれ')));
     }
   }
 }
@@ -1392,7 +1394,7 @@ function narrate(v){
   const last = v.cards[v.cards.length - 1];
   if (v.phase === 'over'){
     const w = v.winner, l = 1 - w;
-    if (v.overBy === 'hp') return (last && !last.ok ? P(l) + 'の すいり「' + last.text + '」は はずれ！\n' : '') + P(l) + 'の HPが なくなった！ ' + P(w) + 'の しょうり！';
+    if (v.overBy === 'hp') return (last && !last.ok ? P(l) + 'の 推理「' + last.text + '」は はずれ！\n' : '') + P(l) + 'の HPが なくなった！ ' + P(w) + 'の しょうり！';
     return P(w) + 'は ふういんを といた！\nことばは「' + v.players[l].secret.w + '」だった！';
   }
   const fx = v.fx; let a = '';
@@ -1400,8 +1402,8 @@ function narrate(v){
     if (fx.kind === 'start') a = 'しょうぶ かいし！';
     else if (fx.kind === 'ask' && v.pending) a = P(fx.by) + 'は しつもんした！\n「' + v.pending.text + '」';
     else if (fx.kind === 'answer' && last && last.type === 'q') a = P(1 - fx.by) + 'の こたえは「' + ANS[last.ans] + '」！ ' + ({yes:'ヒット！', no:'からぶり…', maybe:'かすった！'})[last.ans];
-    else if (fx.kind === 'miss' && last) a = P(fx.by) + 'の すいり「' + last.text + '」は はずれ！' + (v.hpMax > 0 ? '\n' + P(fx.by) + 'に 1の ダメージ！' : '');
-    else if (fx.kind === 'judge' && v.pending) a = P(fx.by) + 'の すいりは「' + v.pending.text + '」！\n' + P(1 - fx.by) + 'の はんていを まつ…';
+    else if (fx.kind === 'miss' && last) a = P(fx.by) + 'の 推理「' + last.text + '」は はずれ！' + (v.hpMax > 0 ? '\n' + P(fx.by) + 'に 1の ダメージ！' : '');
+    else if (fx.kind === 'judge' && v.pending) a = P(fx.by) + 'の 推理は「' + v.pending.text + '」！\n' + P(1 - fx.by) + 'の 判定を まつ…';
     else if (fx.kind === 'pass') a = P(fx.by) + 'は ようすを みている…';
   }
   let b = '';
@@ -1417,7 +1419,7 @@ function renderDock(v){
   Msg.show(narrate(v));
   const draftOwner = v.turnNo + ':' + v.phase + ':' + me;
   if (ui.draftOwner !== draftOwner){ ui.draftOwner = draftOwner; ui.drafts = {}; }
-  const baseKey = JSON.stringify([v.phase, v.turn, v.step, v.pending, v.turnNo, me, ctl.connected, !!ctl.hold, ui.handAck]);
+  const baseKey = JSON.stringify([v.phase, v.turn, v.step, v.pending, v.turnNo, me, ctl.connected, !!ctl.hold, !!ctl.giveBack, ui.handAck]);
   if (ui.built.baseKey !== baseKey){ ui.built.baseKey = baseKey; ui.cmdMode = ui.nextMode || 'menu'; ui.nextMode = null; }
   const key = baseKey + ui.cmdMode;
   if (ui.built.dockKey === key) return;
@@ -1434,22 +1436,28 @@ function renderDock(v){
     setTimeout(() => { const b = $('after-miss'); b && b.focus({preventScroll:true}); }, 0);
     return;
   }
+  if (local && ctl.giveBack && v.phase === 'play'){
+    const to = ctl.giveBack.to;
+    add(cmd, h('p', {class:'say'}, 'こたえました。スマホを ', h('b', null, P(to)), ' に かえしてください。'),
+      h('button', {class:'pbtn go wide', type:'button', id:'giveback-ok', onclick(){ ctl.giveBack = null; Snd.play('turn'); update(); }}, P(to) + 'です。つづける'));
+    return;
+  }
   const handKey = v.turnNo + ':' + v.step;
   const handOff = (who, what, k, verb) => h('div', null,
     h('p', {class:'say'}, 'スマホを ', h('b', null, P(who)), ' に わたしてください。' + what),
     h('button', {class:'pbtn go wide', type:'button', id:'handoff-ok', onclick(){ ui.handAck = k; Snd.play('turn'); renderDock(ctl.view()); }}, P(who) + 'です。' + verb));
-  const answerPanel = asker => local && ui.handAck !== handKey ? handOff(1 - asker, 'しつもんに こたえて もらいます。', handKey, 'こたえる') : h('div', null,
+  const answerPanel = asker => local && ui.handAck !== handKey ? handOff(1 - asker, 'しつもんに こたえて もらいます。', handKey, 'こたえる') : (setTimeout(() => Msg.finish(), 0), h('div', null,
     h('p', {class:'say'}, local ? h('span', null, h('b', null, P(1 - asker)), 'が こたえてください') : h('span', null, h('b', null, P(asker)), 'からの しつもん')),
     h('p', {class:'sr', id:'pending-q'}, v.pending.text),
     h('div', {class:'grid'}, ['yes', 'no', 'maybe'].map(k => h('button', {class:'pbtn center ansbtn ' + k, type:'button', id:'ans-' + k,
-      onclick(){ ctl.act({type:'answer', ans:k}, local ? 1 - asker : undefined); }}, ANS[k]))));
-  const judgePanel = guesser => local && ui.handAck !== handKey ? handOff(1 - guesser, 'すいりが あっているか はんてい して もらいます。', handKey, 'はんていする') : h('div', null,
-    h('p', {class:'say'}, local ? h('span', null, h('b', null, P(1 - guesser)), 'が はんてい してください') : h('span', null, h('b', null, P(guesser)), 'の すいりを はんてい してください')),
+      onclick(){ ctl.act({type:'answer', ans:k}, local ? 1 - asker : undefined); }}, ANS[k])))));
+  const judgePanel = guesser => local && ui.handAck !== handKey ? handOff(1 - guesser, '推理が あっているか 判定 して もらいます。', handKey, '判定する') : (setTimeout(() => Msg.finish(), 0), h('div', null,
+    h('p', {class:'say'}, local ? h('span', null, h('b', null, P(1 - guesser)), 'が 判定 してください') : h('span', null, h('b', null, P(guesser)), 'の 推理を 判定 してください')),
     h('p', {class:'bigq', id:'pending-g'}, '「' + v.pending.text + '」'),
-    h('p', {class:'say'}, 'じぶんの ことばと おなじ ものを さしていれば「せいかいにする」を おしてください。'),
+    h('p', {class:'say'}, 'じぶんの ことばと おなじ ものを さしていれば「正解にする」を おしてください。'),
     h('div', {class:'row'},
-      h('button', {class:'pbtn go grow center', type:'button', id:'judge-ok', onclick(){ ctl.act({type:'judge', ok:true}, local ? 1 - guesser : undefined); }}, 'せいかいにする'),
-      h('button', {class:'pbtn warn grow center', type:'button', id:'judge-no', onclick(){ ctl.act({type:'judge', ok:false}, local ? 1 - guesser : undefined); }}, 'ふせいかい')));
+      h('button', {class:'pbtn go grow center', type:'button', id:'judge-ok', onclick(){ ctl.act({type:'judge', ok:true}, local ? 1 - guesser : undefined); }}, '正解にする'),
+      h('button', {class:'pbtn warn grow center', type:'button', id:'judge-no', onclick(){ ctl.act({type:'judge', ok:false}, local ? 1 - guesser : undefined); }}, '不正解'))));
   const wait = text => h('p', {class:'say', role:'status'}, text, h('span', {class:'blink'}, '…'));
   const menu = canAsk => h('div', {class:'grid', role:'menu', 'aria-label':'コマンド'},
     h('button', {class:'pbtn', type:'button', role:'menuitem', id:'cmd-ask', disabled: !canAsk, onclick(){ setMode('ask'); }}, 'しつもん'),
@@ -1480,7 +1488,7 @@ function renderDock(v){
           e.preventDefault(); const t = clean(inp.value, 30); if (!t){ inp.focus(); return; }
           Snd.play('tap'); if (ctl.act({type:'guess', text:t})) ui.drafts.g = '';
         }},
-        v.penalized ? h('p', {class:'notice', id:'penalty'}, 'まえの すいりが はずれたので、この ばんは しつもん できません。') : '',
+        v.penalized ? h('p', {class:'notice', id:'penalty'}, 'まえの 推理が はずれたので、この ばんは しつもん できません。') : '',
         inp,
         h('div', {class:'row', style:'margin-top:8px'},
           h('button', {class:'pbtn go grow center', type:'submit', id:'guess'}, 'これで あてる'),
@@ -1489,12 +1497,12 @@ function renderDock(v){
     } else if (v.step === 'guess'){
       add(cmd, v.penalized ? h('p', {class:'notice', id:'penalty'}, 'この ばんは しつもん できません') : '', menu(false));
     } else if (v.step === 'awaitJudge'){
-      add(cmd, local ? judgePanel(me) : wait(P(o) + 'が はんてい しています'));
+      add(cmd, local ? judgePanel(me) : wait(P(o) + 'が 判定 しています'));
     }
   } else {
     if (v.step === 'ask') add(cmd, wait(P(o) + 'が かんがえています'));
     else if (v.step === 'awaitAnswer') add(cmd, answerPanel(o));
-    else if (v.step === 'guess') add(cmd, wait(P(o) + 'が すいり しています'));
+    else if (v.step === 'guess') add(cmd, wait(P(o) + 'が 推理 しています'));
     else if (v.step === 'awaitJudge') add(cmd, judgePanel(o));
   }
 }
@@ -1510,7 +1518,7 @@ function renderResult(v, freshEnd){
   const iWon = ctl.mode === 'local' || me === w;
   const how = v.overBy === 'hp'
     ? v.players[l].name + 'の HPが なくなりました。'
-    : 'しつもん' + qs + 'かい、' + gs + 'かいめの すいりで「' + v.players[l].secret.w + '」を あばきました。';
+    : 'しつもん' + qs + 'かい、' + gs + 'かいめの 推理で「' + v.players[l].secret.w + '」を あばきました。';
   setTimeout(() => {
     if (!ctl || ctl.view().phase !== 'over') return;
     fill(box, h('div', {class:'win ' + (iWon ? 'fmint' : ''), role:'dialog', 'aria-labelledby':'res-title'},
@@ -1544,10 +1552,10 @@ function effects(v){
     const t = side(fx.by);
     hurt(t); shake(); Snd.play('damage');
     fxOn(t, 'fx-dmg', v.hpMax > 0 ? '-1' : 'はずれ');
-    if (ctl.mode !== 'local' && fx.kind === 'miss') toast(fx.by === me ? 'はずれ。つぎの ばんは しつもん できません' : v.players[fx.by].name + 'の すいりは はずれた');
+    if (ctl.mode !== 'local' && fx.kind === 'miss') toast(fx.by === me ? 'はずれ。つぎの ばんは しつもん できません' : v.players[fx.by].name + 'の 推理は はずれた');
   } else if (fx.kind === 'solved'){
     Snd.play('shatter'); Snd.play('fanfare');
-    $('live').textContent = v.players[fx.by].name + 'が せいかいしました';
+    $('live').textContent = v.players[fx.by].name + 'が 正解しました';
   } else if (fx.kind === 'ask'){
     if (ctl.mode !== 'local' && fx.by !== me) Snd.play('ask');
   } else if (fx.kind === 'judge'){
@@ -1570,7 +1578,7 @@ function renderGame(){
   const freshEnd = !!(v.fx && (v.fx.kind === 'solved' || v.fx.kind === 'ko') && ui.lastFx != null && ui.lastFx !== v.fx.id);
   if (!ui.built) buildPlay();
   const me = v.you;
-  if (ctl.mode === 'local' && ctl.hold) setBar('ターン ' + (v.turnNo - 1), v.players[me].name + 'の すいり');
+  if (ctl.mode === 'local' && ctl.hold) setBar('ターン ' + (v.turnNo - 1), v.players[me].name + 'の 推理');
   else if (v.phase === 'play') setBar('ターン ' + v.turnNo, v.players[v.turn].name + 'の ばん' + (ctl.mode !== 'local' && v.turn !== me ? '（あいて）' : ''));
   else setBar('けっちゃく', v.players[v.winner].name + 'の かち');
   renderField(v);
